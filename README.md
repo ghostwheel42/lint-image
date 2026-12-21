@@ -79,3 +79,8 @@ CI builds natively on amd64 and arm64, lints and tests, and on `main` pushes the
 multi-arch image. Tool versions are pinned in the [`Dockerfile`](Dockerfile) (upstream
 images by digest), `package-lock.json` and `uv.lock`; Renovate proposes updates after a
 seven-day cooldown, also for transitive dependencies (`.npmrc`, `pyproject.toml`).
+
+## License
+
+[MIT](LICENSE), for the files of this repo. The linters the image runs are
+third-party tools under their own licenses.
