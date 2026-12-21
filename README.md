@@ -36,7 +36,8 @@ are exempt; a line that needs such a character on purpose carries `lint-text: al
 
 A repo's own config wins: `.markdownlint*`, `.yamllint*`, `.hadolint.yaml`,
 `.github/actionlint.yaml`. Without one, the image defaults in
-[`config/`](config/) apply: 90 columns for Markdown (tables exempt) and YAML.
+[`config/`](config/) apply: 90 columns for Markdown (tables exempt) and YAML; for
+actionlint, the GitHub runner labels newer than its release (`ubuntu-26.04`).
 
 Vale merges a repo's `.vale.ini` on top of the image config, so a repo adds its own
 words without losing the Personal style and vocabulary:

@@ -108,15 +108,18 @@ lint_docker() {
     (( ${#dockerfiles[@]} == 0 )) || check hadolint hadolint "${dockerfiles[@]}"
 }
 
-# lint_workflows runs actionlint on GitHub and Forgejo workflows. Forgejo runner labels
-# are instance-specific, so actionlint's unknown-label finding is ignored there.
+# lint_workflows runs actionlint on GitHub and Forgejo workflows; without a repo config
+# the image default adds runner labels newer than actionlint. Forgejo runner labels are
+# instance-specific, so actionlint's unknown-label finding is ignored there.
 lint_workflows() {
-    local -a github forgejo
+    local -a github forgejo config=()
     mapfile -t github < <(matching '^\.github/workflows/[^/]+\.ya?ml$')
     mapfile -t forgejo < <(matching '^\.forgejo/workflows/[^/]+\.ya?ml$')
-    (( ${#github[@]} == 0 )) || check actionlint actionlint "${github[@]}"
-    (( ${#forgejo[@]} == 0 )) ||
-        check "actionlint (forgejo)" actionlint -ignore 'label ".+" is unknown' "${forgejo[@]}"
+    has_config .github/actionlint.yaml .github/actionlint.yml ||
+        config=( -config-file "${DEFAULTS}/actionlint.yaml" )
+    (( ${#github[@]} == 0 )) || check actionlint actionlint "${config[@]}" "${github[@]}"
+    (( ${#forgejo[@]} == 0 )) || check "actionlint (forgejo)" actionlint "${config[@]}" \
+        -ignore 'label ".+" is unknown' "${forgejo[@]}"
 }
 
 # lint_renovate validates the Renovate config.
