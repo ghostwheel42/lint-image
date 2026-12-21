@@ -1,5 +1,9 @@
 # lint-image
 
+[![CI](https://github.com/ghostwheel42/lint-image/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ghostwheel42/lint-image/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/ghostwheel42/lint-image)](LICENSE)
+[![Image](https://img.shields.io/badge/image-ghcr.io%2Fghostwheel42%2Flint--image-blue)](https://github.com/ghostwheel42/lint-image/pkgs/container/lint-image)
+
 A container image with the language-independent linters of my projects, the Personal
 Vale style and `lint-repo`, which runs them all on a git repo. CI on GitHub and Forgejo
 and local runs use the same image, so all three apply the same checks at the same versions.
