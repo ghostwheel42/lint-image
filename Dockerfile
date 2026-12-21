@@ -13,7 +13,8 @@ FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7
 FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 LABEL org.opencontainers.image.source="https://github.com/ghostwheel42/lint-image" \
-      org.opencontainers.image.description="Language-independent linters with the Personal Vale style and lint-repo"
+      org.opencontainers.image.description="Language-independent linters with the Personal Vale style and lint-repo" \
+      org.opencontainers.image.licenses="MIT"
 
 # XDG dirs hold the image defaults: Vale and yamllint read their global config there
 ENV XDG_CONFIG_HOME=/usr/local/etc/lint \
