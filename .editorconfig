@@ -1,0 +1,55 @@
+# Editor settings for an own project; copy to the repo root as .editorconfig.
+# It repeats what the formatters and linters enforce (ruff, golangci-lint fmt, StyLua,
+# shellcheck style, markdownlint, yamllint), so editors agree with `task format` while
+# typing. When a formatter setting changes, change it here too.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# bash: 4 spaces (scripts without a suffix need their own section, e.g. [bin/*])
+[*.{sh,bash}]
+indent_size = 4
+
+# Python: ruff formats at 88 columns
+[*.py]
+indent_size = 4
+max_line_length = 88
+
+# Go: tabs, golines wraps at 120 columns
+[{*.go,go.mod,go.work}]
+indent_style = tab
+tab_width = 4
+max_line_length = 120
+
+[{Makefile,makefile,GNUmakefile,*.mk}]
+indent_style = tab
+tab_width = 4
+
+# CUE: cue fmt uses tabs
+[*.cue]
+indent_style = tab
+tab_width = 4
+
+# Lua: StyLua at 120 columns
+[*.lua]
+max_line_length = 120
+
+[*.{md,yaml,yml}]
+max_line_length = 90
+
+[*.sql]
+indent_size = 4
+max_line_length = 90
+
+# patches keep the whitespace of the lines they quote
+[*.{patch,diff}]
+trim_trailing_whitespace = false
+insert_final_newline = unset
+indent_style = unset
+indent_size = unset

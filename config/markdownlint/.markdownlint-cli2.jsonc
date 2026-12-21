@@ -1,0 +1,11 @@
+// Default markdownlint config of lint-repo, used when a repo has none of its own.
+{
+  "config": {
+    // 90 columns; tables exempt, they are never reshaped to fit
+    "MD013": { "line_length": 90, "tables": false },
+    // hard tabs are fine in code blocks (Go, Makefile)
+    "MD010": { "code_blocks": false },
+    // table pipe style is not enforced
+    "MD060": false
+  }
+}

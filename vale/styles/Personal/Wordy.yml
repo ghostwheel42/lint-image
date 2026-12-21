@@ -1,0 +1,15 @@
+---
+# Long forms with a short equivalent.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: suggestion
+ignorecase: true
+swap:
+  in order to: to
+  due to the fact that: because
+  at this point in time: now
+  make use of: use
+  is able to: can
+  in the event that: if
+  prior to: before
+  a large number of: many

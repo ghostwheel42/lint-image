@@ -1,0 +1,37 @@
+---
+# Renovate on GitHub Actions as an own GitHub App: daily and on demand, for this
+# repository only. The App's installation token expires after an hour and makes GitHub
+# sign Renovate's commits (platformCommit in renovate.json5), which main requires.
+# Setup: variable RENOVATE_APP_CLIENT_ID (the App's client ID) and secret
+# RENOVATE_APP_PRIVATE_KEY (a private key of the App), the App installed on this repo.
+name: renovate
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # a digest pin and the version comment Renovate reads must stay on one line
+      # yamllint disable rule:line-length
+      - name: Get an installation token of the Renovate App
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        # yamllint enable rule:line-length
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+      - name: Run Renovate
+        uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          LOG_LEVEL: info

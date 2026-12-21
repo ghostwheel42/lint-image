@@ -1,0 +1,55 @@
+# lint-image tasks; a local Taskfile.yml overrides this file (git-ignored)
+---
+version: "3"
+
+vars:
+  IMAGE: lint-image:dev
+  # container engine: docker (colima on macOS) or podman
+  CONTAINER:
+    sh: command -v docker >/dev/null 2>&1 && echo docker || echo podman
+  # a worktree's .git file points into the main checkout: mount that as well
+  GIT_COMMON_DIR:
+    sh: git rev-parse --path-format=absolute --git-common-dir
+  RUN: >-
+    {{.CONTAINER}} run --rm
+    --volume "{{.ROOT_DIR}}:/src"
+    --volume "{{.GIT_COMMON_DIR}}:{{.GIT_COMMON_DIR}}"
+    {{.IMAGE}}
+
+set: [e, u, pipefail]
+
+tasks:
+  default:
+    aliases: [help]
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: Build the image for this host's architecture as {{.IMAGE}}
+    cmds:
+      - "{{.CONTAINER}} build --tag {{.IMAGE}} ."
+
+  lint:
+    desc: Lint this repo with the freshly built image
+    deps: [build]
+    cmds:
+      - "{{.RUN}}"
+
+  test:
+    desc: Test lint-repo and lint-text in the freshly built image
+    deps: [build]
+    cmds:
+      - "{{.RUN}} tests/run.sh"
+
+  ci:
+    desc: Build, lint and test, as the CI job does
+    cmds:
+      - task: lint
+      - task: test
+
+  clean:
+    desc: Remove the locally built image
+    cmds:
+      - "{{.CONTAINER}} image rm --force {{.IMAGE}}"

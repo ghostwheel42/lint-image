@@ -1,0 +1,17 @@
+---
+# Phrases that add words but no information (rule `concise-communication`).
+extends: existence
+message: "Filler: cut '%s'."
+level: warning
+ignorecase: true
+tokens:
+  - it(?:'s| is) worth (?:noting|mentioning)
+  - as (?:mentioned|noted|stated) (?:above|earlier|before|previously)
+  - needless to say
+  - it goes without saying
+  - please note
+  - basically
+  - essentially
+  - simply
+  - of course
+  - in a nutshell

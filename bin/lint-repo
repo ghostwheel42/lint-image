@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+
+# shellcheck disable=2312 # masked return values of $(...) are intentional
+# shellcheck disable=2310 # predicate functions in conditions are intended
+
+# lint-repo runs every language-independent check on the git repo in the current
+# directory: text hygiene, Markdown structure and prose, YAML, shell scripts,
+# Dockerfiles, CI workflows and the Renovate config. All checks run; the exit code is 1
+# if any failed.
+#
+# Usage: lint-repo [-h|--help]
+#   Checks every file git knows or would add: tracked files plus untracked ones that are
+#   not ignored. A repo's own linter configs win (.markdownlint*, .yamllint*, .vale.ini,
+#   .hadolint.yaml, .github/actionlint.yaml); without one the image defaults in
+#   /usr/local/etc/lint apply. A repo's .vale.ini adds to the image's Vale config, so
+#   its own vocabulary extends the Personal one.
+#
+# Exit codes: 0 all checks passed, 1 a check failed, 2 usage error.
+
+set -euo pipefail -o errtrace
+shopt -s inherit_errexit
+
+
+### INIT
+
+readonly DEFAULTS=/usr/local/etc/lint
+
+failed=0
+files=()
+
+
+### FUNCTIONS
+
+# usage prints the header comment and exits.
+usage() { # exitcode
+    sed -n '/^# Usage:/,/^# Exit codes/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+    exit "$1"
+}
+
+# check runs one check and records a failure without stopping the others.
+check() { # label command+
+    local label="$1"
+    shift
+    printf 'lint: %s\n' "${label}" >&2
+    "$@" || { printf 'lint: %s FAILED\n' "${label}" >&2; failed=1; }
+}
+
+# matching prints the selected files matching an extended regex.
+matching() { # regex
+    local file
+    for file in "${files[@]}"; do
+        [[ ! "${file}" =~ $1 ]] || printf '%s\n' "${file}"
+    done
+}
+
+# has_config is true when the repo root holds one of the given config files.
+has_config() { # file+
+    local file
+    for file in "$@"; do
+        [[ ! -f "${file}" ]] || return 0
+    done
+    return 1
+}
+
+# is_shell is true for *.sh and *.bash files and files with a bash or sh shebang.
+is_shell() { # file
+    [[ "$1" =~ \.(sh|bash)$ ]] && return 0
+    local first
+    IFS= read -r first <"$1" || true
+    [[ "${first}" =~ ^\#!.*[/\ ](bash|sh)$ ]]
+}
+
+# lint_shell runs shellcheck with every optional check on the shell scripts.
+lint_shell() {
+    local file
+    local -a scripts=()
+    for file in "${files[@]}"; do
+        ! is_shell "${file}" || scripts+=( "${file}" )
+    done
+    (( ${#scripts[@]} == 0 )) || check shellcheck shellcheck --enable all "${scripts[@]}"
+}
+
+# lint_markdown runs markdownlint-cli2 and vale on the Markdown files.
+lint_markdown() {
+    local -a md config=()
+    mapfile -t md < <(matching '\.md$')
+    (( ${#md[@]} > 0 )) || return 0
+    has_config .markdownlint-cli2.jsonc .markdownlint-cli2.yaml .markdownlint-cli2.cjs \
+        .markdownlint-cli2.mjs .markdownlint.jsonc .markdownlint.json .markdownlint.yaml \
+        .markdownlint.yml .markdownlint.cjs .markdownlint.mjs ||
+        config=( --config "${DEFAULTS}/markdownlint/.markdownlint-cli2.jsonc" )
+    check markdownlint markdownlint-cli2 "${config[@]}" "${md[@]}"
+    check vale vale --output=line "${md[@]}"
+}
+
+# lint_yaml runs yamllint on the YAML files; without a repo config yamllint reads the
+# image default from $XDG_CONFIG_HOME/yamllint/config.
+lint_yaml() {
+    local -a yaml
+    mapfile -t yaml < <(matching '\.ya?ml$|(^|/)\.yamllint$')
+    (( ${#yaml[@]} == 0 )) || check yamllint yamllint -s "${yaml[@]}"
+}
+
+# lint_docker runs hadolint on the Dockerfiles and Containerfiles.
+lint_docker() {
+    local -a dockerfiles
+    mapfile -t dockerfiles < <(matching '(^|/)(Dockerfile|Containerfile)(\.[^/]*)?$|\.Dockerfile$')
+    (( ${#dockerfiles[@]} == 0 )) || check hadolint hadolint "${dockerfiles[@]}"
+}
+
+# lint_workflows runs actionlint on GitHub and Forgejo workflows. Forgejo runner labels
+# are instance-specific, so actionlint's unknown-label finding is ignored there.
+lint_workflows() {
+    local -a github forgejo
+    mapfile -t github < <(matching '^\.github/workflows/[^/]+\.ya?ml$')
+    mapfile -t forgejo < <(matching '^\.forgejo/workflows/[^/]+\.ya?ml$')
+    (( ${#github[@]} == 0 )) || check actionlint actionlint "${github[@]}"
+    (( ${#forgejo[@]} == 0 )) ||
+        check "actionlint (forgejo)" actionlint -ignore 'label ".+" is unknown' "${forgejo[@]}"
+}
+
+# lint_renovate validates the Renovate config.
+lint_renovate() {
+    local -a configs
+    mapfile -t configs < <(matching '(^|/)renovate\.json5?$|^\.github/renovate\.json5?$')
+    (( ${#configs[@]} == 0 )) ||
+        check renovate renovate-config-validator --strict --no-global "${configs[@]}"
+}
+
+# select_files fills files with every existing file git tracks or would add.
+select_files() {
+    local file
+    while IFS= read -r file; do
+        [[ ! -f "${file}" ]] || files+=( "${file}" )
+    done < <(git ls-files --cached --others --exclude-standard | sort -u)
+}
+
+
+### MAIN
+
+case "${1:-}" in
+    "") ;;
+    -h | --help) usage 0 ;;
+    *) usage 2 >&2 ;;
+esac
+cd "$(git rev-parse --show-toplevel)"
+select_files
+(( ${#files[@]} > 0 )) || exit 0
+check lint-text lint-text
+lint_shell
+lint_markdown
+lint_yaml
+lint_docker
+lint_workflows
+lint_renovate
+exit "${failed}"

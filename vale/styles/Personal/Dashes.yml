@@ -1,0 +1,9 @@
+---
+# No em or en dashes in prose (rule `no-unicode-dashes`).
+extends: existence
+message: "Use ' - ', a comma, colon or period instead of '%s'."
+level: error
+nonword: true
+tokens:
+  - "\u2014" # em dash
+  - "\u2013" # en dash

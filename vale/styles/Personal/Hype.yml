@@ -1,0 +1,16 @@
+---
+# Selling words instead of facts (rule `concise-communication`).
+extends: existence
+message: "Hype: state the fact instead of '%s'."
+level: warning
+ignorecase: true
+tokens:
+  - seamless(?:ly)?
+  - effortless(?:ly)?
+  - cutting-edge
+  - game[- ]changer
+  - best-in-class
+  - blazing(?:ly)? fast
+  - powerful
+  - robust
+  - exactly as designed

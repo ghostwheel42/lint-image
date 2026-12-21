@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+# lint-text checks the text hygiene of the current repo: tracked files and untracked ones
+# that are not ignored.
+#
+# Usage: lint-text [-h|--help]
+#
+# - Code and config (every text file but Markdown) stay ASCII, comments included: no
+#   umlauts, arrows, typographic quotes or dashes; write ->, <=, ..., - instead. ASCII
+#   rules out homoglyphs and copy-paste artifacts.
+# - Markdown has no em or en dash (U+2014, U+2013): ' - ', a comma, colon or period.
+#
+# License texts are verbatim copies and exempt. A line that needs such a character on
+# purpose (a typographic UI string, a test vector) carries the marker `lint-text: allow`.
+# Exit code 1 lists every finding as file:line:text.
+
+set -euo pipefail -o errtrace
+shopt -s inherit_errexit
+
+
+### INIT
+
+readonly MARKER='lint-text: allow'
+
+
+### FUNCTIONS
+
+# usage prints the header comment and exits.
+usage() { # exitcode
+    sed -n '/^# Usage:/,/^# Exit code/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+    exit "$1"
+}
+
+# matches prints the lines of the checked files that match a Perl regex, without the lines
+# that carry the marker; git grep exits 1 when nothing matches.
+matches() { # regex pathspec+
+    local regex="$1" found
+    shift
+    found="$(git grep --untracked -n -I -P "${regex}" -- "$@" || [[ $? -eq 1 ]])"
+    [[ -z "${found}" ]] || grep -vF "${MARKER}" <<<"${found}" || [[ $? -eq 1 ]]
+}
+
+
+### MAIN
+
+case "${1:-}" in
+    "") ;;
+    -h | --help) usage 0 ;;
+    *) usage 1 >&2 ;;
+esac
+top="$(git rev-parse --show-toplevel)"
+cd "${top}"
+
+failed=0
+
+# (*UTF): PCRE matches code points, also where git runs in the C locale (CI images)
+code="$(matches '(*UTF)[^\x00-\x7F]' . ':(exclude,glob)**/*.md' ':(exclude,glob)**/LICENSE*')"
+if [[ -n "${code}" ]]; then
+    printf 'lint-text: non-ASCII characters in code or config:\n%s\n' "${code}" >&2
+    failed=1
+fi
+
+prose="$(matches '(*UTF)[\x{2013}\x{2014}]' ':(glob)**/*.md')"
+if [[ -n "${prose}" ]]; then
+    printf 'lint-text: em or en dashes in Markdown:\n%s\n' "${prose}" >&2
+    failed=1
+fi
+
+exit "${failed}"
