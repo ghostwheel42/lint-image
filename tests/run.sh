@@ -78,7 +78,8 @@ permissions:
   contents: read
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # a label newer than actionlint, known through the image default config
+    runs-on: ubuntu-26.04
     steps:
       - run: echo ok
 EOF

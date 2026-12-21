@@ -9,7 +9,7 @@ Public container image with the language-independent linters, the Personal Vale 
 |---|---|
 | `Dockerfile` | the image; upstream tool images pinned by digest, task by ARG |
 | `bin/` | `lint-repo`, `lint-text`, copied to `/usr/local/bin` |
-| `config/` | image defaults in `$XDG_CONFIG_HOME` (`/usr/local/etc/lint`): Vale, yamllint, markdownlint |
+| `config/` | image defaults in `$XDG_CONFIG_HOME` (`/usr/local/etc/lint`): Vale, yamllint, markdownlint, actionlint |
 | `vale/styles/` | the Personal style and vocabulary (`$XDG_DATA_HOME/vale/styles`) |
 | `package.json`, `package-lock.json` | markdownlint-cli2, Renovate (config validator) |
 | `pyproject.toml`, `uv.lock` | yamllint |

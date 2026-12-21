@@ -1,0 +1,8 @@
+---
+# Default actionlint config of lint-repo, used when a repo has no
+# .github/actionlint.yaml of its own: GitHub-hosted runner labels newer than the
+# actionlint release in the image; drop each once actionlint knows it.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm
