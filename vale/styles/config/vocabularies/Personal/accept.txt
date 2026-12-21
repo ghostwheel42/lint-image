@@ -188,3 +188,4 @@ XCLIENT
 iff
 actionlint
 shfmt
+caddytest
