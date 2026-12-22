@@ -50,6 +50,22 @@ expect() { # name rc check...
     failed=1
 }
 
+# expect_log checks that the log of the last lint-repo run in repo work/<name> does or
+# does not (!) match an extended regex.
+expect_log() { # name [!] regex
+    local name="$1" negate=0
+    shift
+    [[ "$1" != "!" ]] || { negate=1; shift; }
+    if grep -Eq -- "$1" "${work}/${name}.log"; then
+        (( negate == 0 )) && return 0
+    else
+        (( negate == 1 )) && return 0
+    fi
+    printf 'FAIL %s: log %s "%s"\n' "${name}" "$( (( negate )) && echo matches || echo lacks)" "$1"
+    sed 's/^/     /' "${work}/${name}.log"
+    failed=1
+}
+
 # repo_vocabulary gives repo work/<name> a .vale.ini with its own vocabulary.
 repo_vocabulary() { # name word
     printf 'StylesPath = .vale/styles\nVocab = Project\n' | put "$1" .vale.ini
@@ -124,5 +140,21 @@ new_repo dashes
 repo_vocabulary dashes Quuxly
 printf '# Dashes\n\nQuuxly \xe2\x80\x94 a clause.\n' | put dashes README.md
 expect dashes 1 lint-text vale
+
+# prose modes: report prints Vale's findings as warnings (annotations in Actions) and
+# passes, skip does not run Vale, an unknown mode is a usage error
+new_repo prose
+printf '# Prose\n\nZorbleck is not a word.\n' | put prose README.md
+LINT_PROSE=report expect prose 0
+expect_log prose '^warning: README.md:3:1: Vale.Spelling .*Zorbleck'
+LINT_PROSE=report GITHUB_ACTIONS=true expect prose 0
+expect_log prose '^::warning file=README.md,line=3,col=1,title=Vale.Spelling::.*Zorbleck'
+LINT_PROSE=skip expect prose 0
+expect_log prose ! '^lint: vale'
+rc=0
+(cd "${work}/prose" && lint-repo --prose=never) >/dev/null 2>&1 || rc=$?
+if (( rc == 2 )); then printf 'ok   prose usage\n'; else printf 'FAIL prose usage: exit %s (want 2)\n' "${rc}"; failed=1; fi
+(cd "${work}/prose" && LINT_PROSE=report lint-repo --prose=enforce) >/dev/null 2>&1 && rc=0 || rc=$?
+if (( rc == 1 )); then printf 'ok   prose option over env\n'; else printf 'FAIL prose option over env: exit %s (want 1)\n' "${rc}"; failed=1; fi
 
 exit "${failed}"

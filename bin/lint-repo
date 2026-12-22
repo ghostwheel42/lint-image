@@ -8,7 +8,12 @@
 # Dockerfiles, CI workflows and the Renovate config. All checks run; the exit code is 1
 # if any failed.
 #
-# Usage: lint-repo [-h|--help]
+# Usage: lint-repo [--prose=<mode>] [-h|--help]
+#   --prose=<mode>  how the Vale prose check counts; default $LINT_PROSE, else enforce:
+#                   enforce  a finding fails the run
+#                   report   findings are printed as warnings (workflow annotations in
+#                            GitHub and Forgejo Actions); the run does not fail
+#                   skip     Vale does not run
 #   Checks every file git knows or would add: tracked files plus untracked ones that are
 #   not ignored. A repo's own linter configs win (.markdownlint*, .yamllint*, .vale.ini,
 #   .hadolint.yaml, .github/actionlint.yaml); without one the image defaults in
@@ -25,6 +30,7 @@ shopt -s inherit_errexit
 
 readonly DEFAULTS=/usr/local/etc/lint
 
+prose="${LINT_PROSE:-enforce}"
 failed=0
 files=()
 
@@ -90,7 +96,44 @@ lint_markdown() {
         .markdownlint.yml .markdownlint.cjs .markdownlint.mjs ||
         config=( --config "${DEFAULTS}/markdownlint/.markdownlint-cli2.jsonc" )
     check markdownlint markdownlint-cli2 "${config[@]}" "${md[@]}"
-    check vale vale --output=line "${md[@]}"
+    lint_prose "${md[@]}"
+}
+
+# lint_prose runs vale on the given files as the prose mode says.
+lint_prose() { # file+
+    local out rc=0
+    case "${prose}" in
+        skip) return 0 ;;
+        enforce)
+            check vale vale --output=line "$@"
+            return 0
+            ;;
+        *) ;;
+    esac
+    printf 'lint: vale (report only)\n' >&2
+    out="$(vale --output=line "$@")" || rc=$?
+    # exit code 1 means findings, anything above a failed run
+    if (( rc > 1 )); then
+        printf '%s\n' "${out}"
+        printf 'lint: vale FAILED\n' >&2
+        failed=1
+    elif [[ -n "${out}" ]]; then
+        report_warnings <<<"${out}"
+    fi
+}
+
+# report_warnings prints vale's file:line:col:rule:message lines as warnings, as
+# workflow annotations when running in GitHub or Forgejo Actions.
+report_warnings() {
+    local file line col rule message
+    while IFS=: read -r file line col rule message; do
+        if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+            printf '::warning file=%s,line=%s,col=%s,title=%s::%s\n' \
+                "${file}" "${line}" "${col}" "${rule}" "${message//%/%25}"
+        else
+            printf 'warning: %s:%s:%s: %s %s\n' "${file}" "${line}" "${col}" "${rule}" "${message}"
+        fi
+    done
 }
 
 # lint_yaml runs yamllint on the YAML files; without a repo config yamllint reads the
@@ -141,9 +184,16 @@ select_files() {
 
 ### MAIN
 
-case "${1:-}" in
-    "") ;;
-    -h | --help) usage 0 ;;
+while (( $# > 0 )); do
+    case "$1" in
+        --prose=*) prose="${1#--prose=}" ;;
+        -h | --help) usage 0 ;;
+        *) usage 2 >&2 ;;
+    esac
+    shift
+done
+case "${prose}" in
+    enforce | report | skip) ;;
     *) usage 2 >&2 ;;
 esac
 cd "$(git rev-parse --show-toplevel)"
