@@ -1,0 +1,40 @@
+---
+# CD: a pushed version tag (v1.2.3, pre-release v1.2.3-rc.1) on a main commit releases
+# the image CI built for that commit: tools/release.sh tags it v1.2.3 (and v1.2 and v1
+# for the newest final release) and creates the GitHub release with generated notes.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  release:
+    # docker buildx imagetools needs the Docker CLI, which ubuntu-slim lacks
+    runs-on: ubuntu-26.04
+    # waits up to 20 minutes for CI on main to publish the commit's image
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # all tags for the release notes, and origin/main
+          fetch-depth: 0
+      - name: Tag the image and create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "${TOKEN}" |
+            docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          tools/release.sh "${GITHUB_REF_NAME}"
