@@ -1,6 +1,7 @@
 # lint-image
 
 [![CI](https://github.com/ghostwheel42/lint-image/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ghostwheel42/lint-image/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ghostwheel42/lint-image?sort=semver)](https://github.com/ghostwheel42/lint-image/releases)
 [![License](https://img.shields.io/github/license/ghostwheel42/lint-image)](LICENSE)
 [![Image](https://img.shields.io/badge/image-ghcr.io%2Fghostwheel42%2Flint--image-blue)](https://github.com/ghostwheel42/lint-image/pkgs/container/lint-image)
 
