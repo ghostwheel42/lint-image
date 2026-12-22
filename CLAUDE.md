@@ -27,7 +27,9 @@ Public container image with the language-independent linters, the Personal Vale 
   module is not built (`RENOVATE_X_IGNORE_RE2`).
 - A new check in `lint-repo` gets a fixture in `tests/run.sh` (it must fail exactly that
   check) and a row in the README table.
-- Releases: every push to `main` publishes `:main` and `:sha-<commit>`; consumers pin the
-  digest. No version tags.
+- Releases: every push to `main` publishes `:main` and `:sha-<commit>`. A version tag
+  `v1.2.3` on a `main` commit releases that image (`release.yml`, `tools/release.sh`):
+  tags `:v1.2.3`, and `:v1.2` and `:v1` for the newest final release, plus the GitHub
+  release. Consumers pin a release with its digest. Version tags never move.
 - Merges: merge commits only, at most 10 tidy commits per PR (`tools/check-commits.sh`),
   signed commits required.

@@ -8,8 +8,10 @@ and local runs use the same image, so all three apply the same checks at the sam
 docker run --rm -v "$PWD:/src" ghcr.io/ghostwheel42/lint-image:main
 ```
 
-Images: `ghcr.io/ghostwheel42/lint-image:main` (latest `main`) and `:sha-<commit>`, for
-`linux/amd64` and `linux/arm64`. Pin by digest; Renovate keeps the digest current.
+Images, for `linux/amd64` and `linux/arm64`: releases
+`ghcr.io/ghostwheel42/lint-image:v1.2.3` (also `:v1.2` and `:v1` for the newest),
+`:main` (latest `main`) and `:sha-<commit>`. Pin a release with its digest
+(`:v1.2.3@sha256:<digest>`); Renovate proposes new releases and keeps the digest current.
 
 ## What `lint-repo` checks
 
@@ -77,9 +79,14 @@ task ci      # lint and test, as CI does
 ```
 
 CI builds natively on amd64 and arm64, lints and tests, and on `main` pushes the
-multi-arch image. Tool versions are pinned in the [`Dockerfile`](Dockerfile) (upstream
-images by digest), `package-lock.json` and `uv.lock`; Renovate proposes updates after a
-seven-day cooldown, also for transitive dependencies (`.npmrc`, `pyproject.toml`).
+multi-arch image. Pushing a version tag on a `main` commit releases that commit's
+image: `git tag v1.2.3 origin/main && git push origin v1.2.3`; the `release` workflow
+(`tools/release.sh`) tags the image and creates the GitHub release with generated notes.
+A version tag is never moved or deleted.
+
+Tool versions are pinned in the [`Dockerfile`](Dockerfile) (upstream images by digest),
+`package-lock.json` and `uv.lock`; Renovate proposes updates after a seven-day cooldown,
+also for transitive dependencies (`.npmrc`, `pyproject.toml`).
 
 ## License
 
