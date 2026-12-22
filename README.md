@@ -50,6 +50,12 @@ Vocab = Project
 
 with the words in `.vale/styles/config/vocabularies/Project/accept.txt`.
 
+`--prose=<mode>` (or `LINT_PROSE`) sets how Vale counts: `enforce` (default) fails on a
+finding, `report` prints findings as warnings (workflow annotations in Actions) and
+passes, `skip` leaves Vale out. With `report` for outside contributors, a repo keeps its
+wording rules without making them a hurdle for others; the owner fixes the wording in a
+follow-up before a release that runs with `enforce`.
+
 ## CI
 
 GitHub Actions:
@@ -57,15 +63,23 @@ GitHub Actions:
 ```yaml
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     container:
       image: ghcr.io/ghostwheel42/lint-image:main@sha256:<digest>
     steps:
       - uses: actions/checkout@<sha> # v7.0.1
       - run: lint-repo
+        env:
+          # the owner's pull requests and tag runs enforce the prose rules, others report
+          LINT_PROSE: >-
+            ${{ (github.event.pull_request.user.login == github.repository_owner
+            || startsWith(github.ref, 'refs/tags/')) && 'enforce' || 'report' }}
 ```
 
 Forgejo Actions: the same job with `runs-on:` set to a runner label with Docker.
+
+On `main` after a merge `report` applies, so an outside contribution does not turn
+`main` red; a release workflow that calls this job on the tag enforces.
 
 ## Development
 
