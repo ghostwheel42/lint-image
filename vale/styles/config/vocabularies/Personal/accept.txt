@@ -189,3 +189,10 @@ MTAs?
 (?i)actionlint
 (?i)shfmt
 (?i)caddytest
+Proxmox
+sshd
+ccache
+Ghostty
+[Ll]ivepatch(es)?
+(?i)qemu
+MRs
