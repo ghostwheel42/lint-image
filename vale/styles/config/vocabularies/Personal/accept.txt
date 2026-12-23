@@ -131,7 +131,7 @@ libvirt
 TLS
 rclone
 bisync
-xfs
+(?i)xfs
 btrfs
 krbd
 sysfs
