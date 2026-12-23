@@ -196,3 +196,17 @@ Ghostty
 [Ll]ivepatch(es)?
 (?i)qemu
 MRs
+(?i)heredocs?
+(?i)vhosts?
+(?i)uplinks?
+(?i)preseed(?:s|ed|ing)?
+[Ii]nithooks
+TODOs
+TurnKey
+(?i)virtio
+initramfs
+dracut
+netplan(?:'s)?
+netfilter
+conntrack
+nftables
