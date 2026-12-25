@@ -3,7 +3,7 @@
   "private": true,
   "description": "Node linters of the lint image, installed with npm ci from package-lock.json",
   "dependencies": {
-    "markdownlint-cli2": "0.24.2",
-    "renovate": "45.38.0"
+    "markdownlint-cli2": "0.25.0",
+    "renovate": "45.42.0"
   }
 }
