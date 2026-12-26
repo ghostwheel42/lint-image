@@ -4,6 +4,6 @@
   "description": "Node linters of the lint image, installed with npm ci from package-lock.json",
   "dependencies": {
     "markdownlint-cli2": "0.25.0",
-    "renovate": "45.42.0"
+    "renovate": "45.43.5"
   }
 }
