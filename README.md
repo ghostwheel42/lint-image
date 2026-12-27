@@ -20,7 +20,8 @@ Images, for `linux/amd64` and `linux/arm64`: releases
 
 ## What `lint-repo` checks
 
-Every file git tracks or would add, in the repo of the working directory:
+Every file git tracks or would add, in the repo of the working directory, except the
+paths in its `.lintignore` (see [Configuration](#configuration)):
 
 | Check | Tool | Files |
 |---|---|---|
@@ -40,6 +41,21 @@ node, python3.
 are exempt; a line that needs such a character on purpose carries `lint-text: allow`.
 
 ## Configuration
+
+`.lintignore` at the repo root takes paths out of every check, `lint-text` included:
+vendored code, generated files, data in another language. One path or glob per line,
+relative to the root; a trailing `/` (or a plain folder name) covers the whole folder,
+`*` and `?` match within a path segment, `**` across segments. Blank lines and `#`
+comments are skipped; negation (`!`) is not supported and fails the run. `lint-repo`
+names the excluded paths at the start of its output.
+
+```gitignore
+# .lintignore
+vendor/
+exams/
+test/jsdom.log
+**/*.min.js
+```
 
 A repo's own config wins: `.markdownlint*`, `.yamllint*`, `.hadolint.yaml`,
 `.github/actionlint.yaml`. Without one, the image defaults in

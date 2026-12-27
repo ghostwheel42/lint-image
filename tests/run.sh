@@ -157,4 +157,30 @@ if (( rc == 2 )); then printf 'ok   prose usage\n'; else printf 'FAIL prose usag
 (cd "${work}/prose" && LINT_PROSE=report lint-repo --prose=enforce) >/dev/null 2>&1 && rc=0 || rc=$?
 if (( rc == 1 )); then printf 'ok   prose option over env\n'; else printf 'FAIL prose option over env: exit %s (want 1)\n' "${rc}"; failed=1; fi
 
+# excluded: .lintignore takes a folder (trailing / or without), a file and a ** glob out
+# of every check, also out of lint-text; the rest of the repo is still checked
+new_repo excluded
+printf '# vendored code\nvendor/\ndata\n\n/test/out.log\n**/*.min.js\n' |
+    put excluded .lintignore
+printf 'name = caf\xc3\xa9\n' | put excluded vendor/lib/config.txt
+printf 'key: value\n' | put excluded vendor/bad.yaml
+printf '#!/bin/bash\necho $1\n' | put excluded vendor/bad.sh
+printf '#Title\n\nQuuxly \xe2\x80\x94 a clause.\n' | put excluded vendor/README.md
+printf 'name = caf\xc3\xa9\n' | put excluded data/exam.txt
+printf 'caf\xc3\xa9\n' | put excluded test/out.log
+printf 'var a="caf\xc3\xa9";\n' | put excluded web/app.min.js
+printf '# Excluded\n\nOnly this file is checked.\n' | put excluded README.md
+expect excluded 0
+expect_log excluded '^lint: skipping \.lintignore: vendor/\*\* data test/out\.log \*\*/\*\.min\.js$'
+printf 'caf\xc3\xa9\n' | put excluded test/kept.txt
+expect excluded 1 lint-text
+expect_log excluded '^test/kept\.txt:1:'
+
+# a negation in .lintignore is a usage error
+new_repo negation
+printf 'vendor/\n!vendor/keep.txt\n' | put negation .lintignore
+printf '# Negation\n' | put negation README.md
+expect negation 2
+expect_log negation 'negation is not supported: !vendor/keep\.txt'
+
 exit "${failed}"
