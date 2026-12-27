@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+# lint-excludes prints the exclude pathspecs of the .lintignore file at the root of the
+# current git repo, one per line, for lint-repo and lint-text to append to their git
+# commands. Prints nothing when the repo has no .lintignore.
+#
+# Usage: lint-excludes [-h|--help]
+#
+# .lintignore holds one path or glob per line, relative to the repo root: a trailing /
+# excludes a whole folder (vendor/), * and ? match within a path segment, ** across
+# segments (**/*.min.js). Blank lines and lines starting with # are skipped. Negation (!)
+# is not supported.
+#
+# Exit codes: 0 success, 2 usage error or an unsupported line.
+
+set -euo pipefail -o errtrace
+shopt -s inherit_errexit
+
+
+### FUNCTIONS
+
+# usage prints the header comment and exits.
+usage() { # exitcode
+    sed -n '/^# Usage:/,/^# Exit codes/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+    exit "$1"
+}
+
+
+### MAIN
+
+case "${1:-}" in
+    "") ;;
+    -h | --help) usage 0 ;;
+    *) usage 2 >&2 ;;
+esac
+top="$(git rev-parse --show-toplevel)"
+file="${top}/.lintignore"
+[[ -f "${file}" ]] || exit 0
+
+n=0
+while IFS= read -r line || [[ -n "${line}" ]]; do
+    (( ++n ))
+    line="${line%$'\r'}"
+    # trim surrounding blanks
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -n "${line}" && "${line}" != \#* ]] || continue
+    if [[ "${line}" == !* ]]; then
+        printf 'lint-excludes: .lintignore:%s: negation is not supported: %s\n' \
+            "${n}" "${line}" >&2
+        exit 2
+    fi
+    line="${line#/}"
+    [[ "${line}" != */ ]] || line="${line}**"
+    printf ':(exclude,glob)%s\n' "${line}"
+done <"${file}"

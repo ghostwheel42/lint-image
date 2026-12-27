@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # lint-text checks the text hygiene of the current repo: tracked files and untracked ones
-# that are not ignored.
+# that are not ignored, without the paths in the repo's .lintignore (lint-excludes).
 #
 # Usage: lint-text [-h|--help]
 #
@@ -10,8 +10,9 @@
 #   rules out homoglyphs and copy-paste artifacts.
 # - Markdown has no em or en dash (U+2014, U+2013): ' - ', a comma, colon or period.
 #
-# License texts are verbatim copies and exempt. A line that needs such a character on
-# purpose (a typographic UI string, a test vector) carries the marker `lint-text: allow`.
+# License texts are verbatim copies and exempt, so are the paths in .lintignore (data,
+# vendored code). A line that needs such a character on purpose (a typographic UI
+# string, a test vector) carries the marker `lint-text: allow`.
 # Exit code 1 lists every finding as file:line:text.
 
 set -euo pipefail -o errtrace
@@ -52,15 +53,19 @@ top="$(git rev-parse --show-toplevel)"
 cd "${top}"
 
 failed=0
+excludes_out="$(lint-excludes)" || exit 2
+excludes=()
+[[ -z "${excludes_out}" ]] || mapfile -t excludes <<<"${excludes_out}"
 
 # (*UTF): PCRE matches code points, also where git runs in the C locale (CI images)
-code="$(matches '(*UTF)[^\x00-\x7F]' . ':(exclude,glob)**/*.md' ':(exclude,glob)**/LICENSE*')"
+code="$(matches '(*UTF)[^\x00-\x7F]' . ':(exclude,glob)**/*.md' ':(exclude,glob)**/LICENSE*' \
+    "${excludes[@]}")"
 if [[ -n "${code}" ]]; then
     printf 'lint-text: non-ASCII characters in code or config:\n%s\n' "${code}" >&2
     failed=1
 fi
 
-prose="$(matches '(*UTF)[\x{2013}\x{2014}]' ':(glob)**/*.md')"
+prose="$(matches '(*UTF)[\x{2013}\x{2014}]' ':(glob)**/*.md' "${excludes[@]}")"
 if [[ -n "${prose}" ]]; then
     printf 'lint-text: em or en dashes in Markdown:\n%s\n' "${prose}" >&2
     failed=1
